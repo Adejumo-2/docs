@@ -26,7 +26,7 @@ Behaviour marked **(since v0.2.3)** is in the Action's [v0.2.3](https://github.c
 | `binary-path` | No | `./budget-core` | Path to a `budget-core` binary. On a pull request it must not be committed (since v0.2.3). |
 | `execute` | No | `false` | **(since v0.2.3, with core 0.2.6 or later)** `true` runs core with `--execute`: after measuring, core submits each fixture call and the step fails when one fails on the network. Needs `fixture-path` and the source account's secret key in the step's `BUDGET_GATE_SECRET_KEY` environment variable. See [Executing the calls](#executing-the-calls). Any value other than `true` or `false` fails the step. |
 | `history-branch` | No | — (off) | Branch that keeps `history.json` for the dashboard, for example `budgetgate-history`. Needs `contents: write`. |
-| `binary-version` | No | — | Core release to download, for example `0.2.7` (the latest release; `0.2.2` was the first with macOS, Windows and Linux arm64 binaries; avoid `0.2.0`, built with a Go version that has known vulnerabilities). Linux, macOS and Windows runners on x64 or arm64; other runners fail with a message to use `binary-path`. The download is checked against the release's `SHA256SUMS`. |
+| `binary-version` | No | — | Core release to download, for example `0.2.8` (the latest release; `0.2.2` was the first with macOS, Windows and Linux arm64 binaries; avoid `0.2.0`, built with a Go version that has known vulnerabilities). Linux, macOS and Windows runners on x64 or arm64; other runners fail with a message to use `binary-path`. The download is checked against the release's `SHA256SUMS`. |
 
 ## Outputs
 
@@ -53,7 +53,7 @@ With the example's `build-fixture.sh`, the run's throwaway key is passed on to l
         uses: BudgetGate/soroban-budget-action@v0.2.4
         with:
           fixture-path: budget/fixture.json
-          binary-version: '0.2.7'
+          binary-version: '0.2.8'
           execute: true
         env:
           BUDGET_GATE_SECRET_KEY: ${{ github.event_name == 'push' && secrets.BUDGET_GATE_SECRET_KEY || env.BUDGET_GATE_SECRET_KEY }}
