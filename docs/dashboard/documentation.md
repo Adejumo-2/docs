@@ -11,6 +11,7 @@ React 19, Vite, TypeScript, Tailwind CSS, Recharts for charts, `@octokit/rest` f
 - `src/api.ts`: `fetchSnapshotHistory(url)` and the built-in sample history.
 - `src/metrics.ts`: turns snapshots into chart points, one value per metric per snapshot, and into the rows of the per-function tables.
 - `src/components/MetricChart.tsx`: one chart per unit.
+- `src/axis.ts` and `src/components/AxisModeSwitch.tsx`: each chart's vertical axis (range, ticks and scale) and the switch that chooses it.
 - `src/components/FunctionTables.tsx`: the per-function tables under the charts.
 - `src/trends.ts` and `src/components/TrendAlerts.tsx`: the trend rules and the Trend alerts panel.
 
@@ -46,6 +47,12 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
   - Footprint entries: all entries (`read_entries`) and read-write entries (`write_entries`)
 
   Each y-axis is labelled with its unit, and the second line in a chart is dashed so the two can be told apart without colour.
+- **Vertical axis** (after dashboard #204): each chart has a switch with three choices, and a switch above the charts sets all three at once. The choice is kept in this browser.
+  - **From zero** (the default): the axis starts at 0, so a change looks as large as its share of the total.
+  - **Fit data:** the axis covers only the range of the values, with some room above and below, so small changes are easier to see. When it does not start at 0, the chart says so ("Axis starts at 1.5K instructions, not at zero").
+  - **Log:** each gridline is ten times the one below (10, 100, 1K, …), so a function far above the others no longer flattens them. A value of 0 stays 0: it is drawn on the bottom line, which is labelled 0, and the chart says so. Log is unavailable on a chart whose values span less than a factor of ten, such as a few entries.
+
+  Ticks are always whole numbers, and gaps do not count toward the range. When one value is more than 20 times the median, a note under the chart suggests Log; no value is cut off or hidden.
 - **Missing values:** a value that is `null` or absent, or a function missing from a snapshot, is drawn as a gap, not as 0. The all-functions sum is a gap if any function lacks the value. Snapshots without entry counts (schema `1.0`, including the built-in sample) show "Not reported in these snapshots" in place of the entries chart.
 - **Repeated names:** core before v0.2.3 accepted a fixture that measured two calls under one function name, so an older snapshot can contain two entries with the same name. Neither entry is known to be that function's measurement, so for that function the snapshot is a gap in the charts, its history row says "Name repeated in this snapshot, not measured", and trend alerts and the regression card leave it out. The all-functions sum still includes both entries.
 - Memory (`memory_bytes`) is not charted: core records it as `null` because current RPCs do not report it.
