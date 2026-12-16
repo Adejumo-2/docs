@@ -11,6 +11,7 @@ React 19, Vite, TypeScript, Tailwind CSS, Recharts for charts, `@octokit/rest` f
 - `src/api.ts`: `fetchSnapshotHistory(url)` and the built-in sample history.
 - `src/metrics.ts`: turns snapshots into chart points, one value per metric per snapshot, and into the rows of the per-function tables.
 - `src/components/MetricChart.tsx`: one chart per unit.
+- `src/components/HistoryRange.tsx`: the range selector that chooses which section of the history the charts show.
 - `src/components/FunctionTables.tsx`: the per-function tables under the charts.
 - `src/trends.ts` and `src/components/TrendAlerts.tsx`: the trend rules and the Trend alerts panel.
 
@@ -46,6 +47,8 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
   - Footprint entries: all entries (`read_entries`) and read-write entries (`write_entries`)
 
   Each y-axis is labelled with its unit, and the second line in a chart is dashed so the two can be told apart without colour.
+- **History range** (after dashboard #205): a strip above the charts with the whole history's CPU line. Drag its two handles, or the band between them, to choose a section; with the keyboard, focus a handle and use the arrow keys. All three charts show that section, and their vertical axes fit its values instead of starting at 0. The line above the strip says which snapshots are shown, and **Show whole history** resets it. Trend alerts, the status cards and the tables always use the whole history, and the strip says so. Loading a data source, or applying the same one again, goes back to the whole history.
+- **Absolute or % change** (after dashboard #205): the **% change** switch above the charts shows each metric as the percent change since the first snapshot shown, so functions of very different sizes can be compared. A metric that is unknown or 0 at that snapshot starts from its first known, non-zero value, and the chart names the commit it starts from; a metric that is 0 at every known point has no percent change, and the chart says so. The axis, the tooltip and the screen-reader summary of each chart use percentages, and a dashed line marks 0% (no change). Unknown values stay gaps. The choice is kept when you pick another function.
 - **Missing values:** a value that is `null` or absent, or a function missing from a snapshot, is drawn as a gap, not as 0. The all-functions sum is a gap if any function lacks the value. Snapshots without entry counts (schema `1.0`, including the built-in sample) show "Not reported in these snapshots" in place of the entries chart.
 - **Repeated names:** core before v0.2.3 accepted a fixture that measured two calls under one function name, so an older snapshot can contain two entries with the same name. Neither entry is known to be that function's measurement, so for that function the snapshot is a gap in the charts, its history row says "Name repeated in this snapshot, not measured", and trend alerts and the regression card leave it out. The all-functions sum still includes both entries.
 - Memory (`memory_bytes`) is not charted: core records it as `null` because current RPCs do not report it.
