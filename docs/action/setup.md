@@ -25,13 +25,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Run Budget Gate
-        uses: BudgetGate/soroban-budget-action@v0.2.3
+        uses: BudgetGate/soroban-budget-action@v0.2.4
         with:
           fixture-path: budget/fixture.json
           binary-version: 0.2.7
 ```
 
-`v0.2.2` is the Action's latest [release](https://github.com/BudgetGate/soroban-budget-action/releases/tag/v0.2.2): the same inputs and behaviour as v0.2.1, plus macOS, Windows and Linux arm64 runners, and a cached baseline that Windows runners can restore. Tags are exact: there is no moving `v0` tag, so change the version yourself to upgrade.
+`v0.2.4` is the Action's latest [release](https://github.com/BudgetGate/soroban-budget-action/releases/tag/v0.2.4). It updates a bundled dependency, `semver`, that had a moderate vulnerability, and otherwise behaves like v0.2.3. Since v0.2.2 the Action has macOS, Windows and Linux arm64 runners, and a cached baseline that Windows runners can restore. Tags are exact: there is no moving `v0` tag, so change the version yourself to upgrade.
 
 Until the first push to the default branch has run, there is no baseline: the PR comment says so, and every function is shown as `🆕 NEW`.
 
@@ -71,7 +71,7 @@ Build the contracts, deploy them to testnet and write the fixture against those 
            env:
              # Optional, see below. Pushes only: a pull request's run executes its own build code.
              BUDGET_GATE_SECRET_KEY: ${{ github.event_name == 'push' && secrets.BUDGET_GATE_SECRET_KEY || '' }}
-         - uses: BudgetGate/soroban-budget-action@v0.2.3
+         - uses: BudgetGate/soroban-budget-action@v0.2.4
            with:
              fixture-path: budget/fixture.json
              binary-version: 0.2.7
@@ -115,7 +115,7 @@ On a runner `binary-version` does not cover, or to run core's latest code, build
           cd "$RUNNER_TEMP/core" && go build -o budget-core .
 
       - name: Run Budget Gate
-        uses: BudgetGate/soroban-budget-action@v0.2.3
+        uses: BudgetGate/soroban-budget-action@v0.2.4
         with:
           binary-path: ${{ runner.temp }}/core/budget-core
           fixture-path: budget/fixture.json
