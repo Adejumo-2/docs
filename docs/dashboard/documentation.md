@@ -7,10 +7,11 @@ React 19, Vite, TypeScript, Tailwind CSS, Recharts for charts, `@octokit/rest` f
 ## Structure
 
 - `src/App.tsx`: routes `/` to `Dashboard`.
-- `src/pages/Dashboard.tsx`: the dashboard. Holds the loaded history, the selected function and the data source URL.
+- `src/pages/Dashboard.tsx`: the dashboard. Holds the loaded history, the selected functions and the data source URL.
 - `src/api.ts`: `fetchSnapshotHistory(url)` and the built-in sample history.
-- `src/metrics.ts`: turns snapshots into chart points, one value per metric per snapshot, and into the rows of the per-function tables.
-- `src/components/MetricChart.tsx`: one chart per unit.
+- `src/metrics.ts`: turns snapshots into chart points, one value per metric per snapshot, into the lines of a comparison and the parts of a stack, and into the rows of the per-function tables.
+- `src/components/MetricChart.tsx`: one line chart per unit, or per metric when functions are compared.
+- `src/components/StackedChart.tsx`: one stacked chart per metric for the **By function** view.
 - `src/components/FunctionTables.tsx`: the per-function tables under the charts.
 - `src/trends.ts` and `src/components/TrendAlerts.tsx`: the trend rules and the Trend alerts panel.
 
@@ -46,15 +47,18 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
   - Footprint entries: all entries (`read_entries`) and read-write entries (`write_entries`)
 
   Each y-axis is labelled with its unit, and the second line in a chart is dashed so the two can be told apart without colour.
-- **Missing values:** a value that is `null` or absent, or a function missing from a snapshot, is drawn as a gap, not as 0. The all-functions sum is a gap if any function lacks the value. Snapshots without entry counts (schema `1.0`, including the built-in sample) show "Not reported in these snapshots" in place of the entries chart.
-- **Repeated names:** core before v0.2.3 accepted a fixture that measured two calls under one function name, so an older snapshot can contain two entries with the same name. Neither entry is known to be that function's measurement, so for that function the snapshot is a gap in the charts, its history row says "Name repeated in this snapshot, not measured", and trend alerts and the regression card leave it out. The all-functions sum still includes both entries.
+- **Comparing functions:** tick up to 5 functions under **Compare** to see them side by side. Each metric then gets its own chart (CPU instructions, read bytes, write bytes, all entries, read-write entries) with one line per function and a legend. Each line has its own dash pattern as well as its own colour. A history table follows the charts for each ticked function, and the filter shows how many are compared. Ticking a single function is the same as selecting it in the filter; selecting all functions clears the ticks.
+- **By function:** with all functions selected, **View: By function** splits the sum into each function's part, as one stacked bar chart per metric. The order of the parts is set by each function's total over the whole history, largest at the bottom, so it is the same at every commit. The 5 largest functions are named; when 2 or more are left, they are grouped as "other", and **Show each one** opens the group. Each part has its own texture as well as its own colour. A part is a function's own call, so the height of a bar adds up separate calls and is not the cost of one transaction; the page says so above the charts. **Total** goes back to the summed lines.
+- **Missing values:** a value that is `null` or absent, or a function missing from a snapshot, is drawn as a gap, not as 0. The all-functions sum is a gap if any function lacks the value, and so is the whole stacked bar for that commit: the stack never shows a partial total. A function missing from a commit has no part in that commit's bar. Snapshots without entry counts (schema `1.0`, including the built-in sample) show "Not reported in these snapshots" in place of the entries chart.
+- **Repeated names:** core before v0.2.3 accepted a fixture that measured two calls under one function name, so an older snapshot can contain two entries with the same name. Neither entry is known to be that function's measurement, so for that function the snapshot is a gap in the charts, its history row says "Name repeated in this snapshot, not measured", and trend alerts and the regression card leave it out. The all-functions sum still includes both entries, and so does that function's part in the **By function** view.
 - Memory (`memory_bytes`) is not charted: core records it as `null` because current RPCs do not report it.
 - **Functions table** (all functions selected), under the charts: one row per function with its latest measurement, the commit it came from, every metric with its change since the function's previous measurement, and its share of the network cap (`pct_of_network_cap`). Functions in the latest snapshot come first; a function missing from it is marked "not in latest snapshot" and shows its last measurement. Selecting a function's name opens its history.
-- **History table** (one function selected, from the Functions table or the filter): one row per snapshot, newest first, with each metric and its change, so a jump can be traced to the commit that caused it. A snapshot without the function says "Not in this snapshot". **All functions** goes back.
+- **History table** (one function selected from the Functions table or the filter, or one table per compared function): one row per snapshot, newest first, with each metric and its change, so a jump can be traced to the commit that caused it. A snapshot without the function says "Not in this snapshot". **All functions** goes back.
 
   A change is the percent difference from the last snapshot that contained the function. There is none for the first measurement, from a previous value of 0, or when either value is unknown. Unknown values say "not reported"; a `pct_of_network_cap` of 0 (snapshots made before core read network caps) and an empty `commit_sha` say "not recorded". The sign of a change shows its direction; colour only repeats it.
 
 ## Known limitations
 
 - **Size:** checked at the Action's limit of 200 snapshots, each with 30 functions (a 1.1 MB `history.json`), in headless Chrome on 2026-10-30: the functions table appeared 0.25 s after applying the URL, the charts about 0.85 s later, and a function's 200-row history 0.2 s after selecting it, with no errors. At that size the chart points merge into a thick line, and the x-axis labels every ninth commit.
+- In the **By function** view the colour and texture of a function can differ between charts, because each chart orders its parts by that metric. Opening "other" with more than 10 parts repeats a texture; the tooltip still names each part.
 - An `https://` source is left to the browser's HTTP cache: raw.githubusercontent.com sends `max-age=300`, so a refresh within 5 minutes may show the same copy.
