@@ -10,16 +10,24 @@ Until you enter a data source URL, the dashboard shows built-in sample snapshots
 
 ## Data source
 
-Enter a URL in the `DATASOURCE_URL` box. Two forms are accepted:
+Enter a URL in the `DATASOURCE_URL` box. Two URL schemes are accepted:
 
-- `https://...`: any URL that returns the history JSON.
+- `https://...`: any URL that returns the JSON.
 - `github://owner/repo/branch/path/to/history.json`: a file read from a public GitHub repository through the GitHub REST API, without authentication. Unauthenticated requests are limited to 60 per hour per IP address.
 
-The file must be a history: an object with a `snapshots` array, each entry a [core snapshot](/core/api-reference#snapshot-format) with `schema_version` `1.0` or `2.0`. Any other version is rejected with an error. When GitHub rate-limits the request, the page says so and shows when to try again.
+The file can be:
+
+- a history: an object with a `snapshots` array;
+- a single snapshot: an object with `schema_version`, `functions` and the other [core snapshot](/core/api-reference#snapshot-format) fields at the top level;
+- a list of snapshots: a JSON array of snapshots without the wrapper object. The dashboard becomes a history ordered by each snapshot's `generated_at` time.
+
+Each snapshot must have `schema_version` `1.0` or `2.0` and a `functions` array. Any other version is rejected with an error. When GitHub rate-limits the request, the page says so and shows when to try again.
 
 ```json
 { "snapshots": [ { "schema_version": "1.0", "commit_sha": "…", "functions": [ … ] } ] }
 ```
+
+A single snapshot is shown as a history with one entry. A **Single snapshot** guide explains what its numbers mean; because there is nothing to compare yet, change percentages are empty, the regression card says **Not enough snapshots** instead of **Clear**, and trend alerts say they need at least two snapshots. To start a history, use the [GitHub Action](/action/documentation#snapshot-history) with `history-branch` set, or load two or more snapshots together as a list.
 
 The [GitHub Action](/action/documentation#snapshot-history) writes this file when its `history-branch` input is set. For a public repository, use `https://raw.githubusercontent.com/<owner>/<repo>/budgetgate-history/history.json`. GitHub serves raw files to browsers on other sites and may cache them for up to 5 minutes.
 
