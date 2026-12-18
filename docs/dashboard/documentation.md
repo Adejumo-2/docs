@@ -59,6 +59,13 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
 - **History table** (one function selected from the Functions table or the filter, or one table per compared function): one row per snapshot, newest first, with each metric and its change, so a jump can be traced to the commit that caused it. A snapshot without the function says "Not in this snapshot". **All functions** goes back.
 
   A change is the percent difference from the last snapshot that contained the function. There is none for the first measurement, from a previous value of 0, or when either value is unknown. Unknown values say "not reported"; a `pct_of_network_cap` of 0 (snapshots made before core read network caps) and an empty `commit_sha` say "not recorded". The sign of a change shows its direction; colour only repeats it.
+- **Copying a table** (after dashboard #219): every table (the Functions table, each group's table when **Group by contract** is on, and a function's History table) has **Copy table as: Markdown · CSV · Text**. The copy holds the rows the table shows, in the same order, with the same text, so unknown values stay "not reported", "not recorded" or "not measured" and never become 0.
+  - **Markdown** is a GitHub table for issues and pull requests. A line above it gives the data source, network, latest commit and when the latest snapshot was generated. Characters that would break the table or start formatting in a function name (such as `|`, `*` or `_`) are escaped. A table too long for one GitHub comment (65,536 characters) is cut, and its last line says how many rows were left out.
+  - **CSV** gives each metric two columns, the number and its change, for a spreadsheet. A value that starts like a formula (`=`, `+`, `-`, `@`) gets a leading apostrophe so a spreadsheet does not run it; plain numbers such as `-12` are left alone.
+  - **Text** lines the columns up for a fixed-width font.
+  - A function's history starts with one sentence on how its CPU instructions changed between its first and last measurement, and its times are the timestamps recorded in the snapshots rather than your local time.
+
+  The page says when the copy worked. If the browser blocks the clipboard, the text appears in a box below the buttons to copy by hand. A data source address with credentials or a token-like query is written without its query and user part, so a copy never contains a token.
 
 ## Known limitations
 
