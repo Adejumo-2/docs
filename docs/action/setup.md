@@ -93,7 +93,7 @@ To track cost over time, use [`examples/scheduled.yml`](https://github.com/Budge
 
 ## Starter template
 
-For a new contract project, copy [`examples/starter/`](https://github.com/BudgetGate/soroban-budget-action/tree/main/examples/starter) (its `contracts/`, `budget/build-fixture.sh`, `rust-toolchain.toml` and `.github/workflows/budget.yml`). The README cost line ("about a minute", "one runner minute") comes from a real run of the test repository.
+For a new contract project, copy [`examples/starter/`](https://github.com/BudgetGate/soroban-budget-action/tree/main/examples/starter) (its `contracts/`, `budget/build-fixture.sh`, `rust-toolchain.toml` and `.github/workflows/budget.yml`). The README cost line ("about a minute", "one runner minute") comes from a [real run of the test repository](https://github.com/BudgetGate/budgetgate-action-test/actions/runs/40932371005). The starter includes a small `hello` contract in `contracts/hello/`.
 
 ## Committing the baseline instead
 
