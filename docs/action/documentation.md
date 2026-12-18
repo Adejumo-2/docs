@@ -31,10 +31,6 @@ Behaviour marked **(since v0.2.3)** is in the Action's [v0.2.3](https://github.c
 | `baseline-release` | No | — | Release tag, or `latest`, whose snapshot asset is used as the baseline on pull requests. |
 | `override-label` | No | — | Label that accepts a regression on a pull request (for example `budget-approved`). A pull request carrying it passes even with a regression; the comment and job summary still show the regression and name who added the label and when. Only someone with write permission or above should add it. The `labeled` event re-runs the check. |
 | `binary-version` | No | — | Core release to download, for example `0.2.8` (the latest release; `0.2.2` was the first with macOS, Windows and Linux arm64 binaries; avoid `0.2.0`, built with a Go version that has known vulnerabilities). Linux, macOS and Windows runners on x64 or arm64; other runners fail with a message to use `binary-path`. The download is checked against the release's `SHA256SUMS`. |
-| `comment-id` | No | — | Identity for the PR comment, so separate measurements on one pull request keep separate comments (letters, digits, `.`, `_` or `-`). |
-| `post-comment` | No | `false` | Post a ready report from `report-path` instead of measuring, for `workflow_run` posting on fork pull requests. |
-| `report-path` | No | — | Path to a report file to post when `post-comment` is true. |
-| `pr-number` | No | — | Pull request number the report belongs to; validated against the workflow run when posting. |
 
 ## Outputs
 
@@ -47,8 +43,6 @@ Behaviour marked **(since v0.2.3)** is in the Action's [v0.2.3](https://github.c
 The comment contains a heading, a "Passing" or "Regression Detected" badge, and core's full stdout, which is the report table. See the [report format](/core/api-reference#report).
 
 There is one Budget Gate comment per pull request. Its first line is a hidden marker, `<!-- budgetgate-report -->`. Each run looks for a comment containing the marker and updates it, so the PR always shows the latest result instead of a new comment per push. Editing or deleting the marker makes the next run post a fresh comment. **(since v0.2.3)** Only a comment written by the token's own identity counts: the workflow's `github-actions[bot]`, or the user behind a personal token. A comment someone else posts with the marker is left alone.
-
-A workflow that runs Budget Gate more than once on the same pull request (for example, for different contracts) can keep the reports separate by passing a distinct `comment-id` for each run; each keeps its own comment. Duplicate reports from repeated runs are removed automatically. Reports for pull requests from forks are posted through a follow-up workflow triggered by `workflow_run`, since a fork's token is read-only. The Action also works in merge queues: it detects the merge-queue event and posts the report on the original pull request.
 
 When core can't compare (any exit code other than `0` or `1`), the same comment is replaced with a "Run Failed" badge and **The latest run failed**, core's exit code, and a link to the workflow run. The earlier report is removed, so the PR never shows a result the latest run did not produce. Core's error message is not copied into the comment, because it can include the RPC URL; it is in the step's failure message and the run log. If that comment cannot be posted, the Action logs a warning; the step fails with core's error either way.
 
