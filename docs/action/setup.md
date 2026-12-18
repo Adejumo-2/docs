@@ -92,6 +92,14 @@ A call into another contract costs slightly more or less depending on which of t
 
 Tested in [BudgetGate/budgetgate-action-test](https://github.com/BudgetGate/budgetgate-action-test) (2026-10-29), with the script used as published apart from its lists: a pull request with unchanged code measured 291,573 CPU instructions, 0.00% against the baseline ([PR #10](https://github.com/BudgetGate/budgetgate-action-test/pull/10)), and a pull request that only changed the contract's Rust code reported the regression, 291,573 → 449,005 ([PR #11](https://github.com/BudgetGate/budgetgate-action-test/pull/11)). With three contracts ([PR #12](https://github.com/BudgetGate/budgetgate-action-test/pull/12)): a vault with a constructor (`--admin {ADDRESS} --limit 1000`) whose `deposit --from {ADDRESS} --amount 10` needs authorization measured 411,511 CPU instructions, and a relay given `{counter}` in its constructor, which calls the counter, measured 558,474. Changing only the counter's code raised the relay too, to 587,205 (measured on testnet before that pull request).
 
+## Watching cost over time with a schedule
+
+To track cost over time, use [`examples/scheduled.yml`](https://github.com/BudgetGate/soroban-budget-action/blob/main/examples/scheduled.yml), which builds and deploys this commit's contracts the same way `measure-contract-code.yml` does (so it records this commit's code, not a committed fixture's), runs Budget Gate on a cron schedule, and saves the baseline on the default branch.
+
+## Starter template
+
+For a new contract project, copy [`examples/starter/`](https://github.com/BudgetGate/soroban-budget-action/tree/main/examples/starter) (its `contracts/`, `budget/build-fixture.sh`, `rust-toolchain.toml` and `.github/workflows/budget.yml`). The README cost line ("about a minute", "one runner minute") comes from a [real run of the test repository](https://github.com/BudgetGate/budgetgate-action-test/actions/runs/40932371005). The starter includes a small `hello` contract in `contracts/hello/`.
+
 ## Reusable workflow and composite action
 
 A reusable workflow is provided at [`.github/workflows/reusable.yml`](https://github.com/BudgetGate/soroban-budget-action/blob/main/.github/workflows/reusable.yml); call it from another workflow to build, deploy and measure. A composite action is provided at [`examples/composite-action/action.yml`](https://github.com/BudgetGate/soroban-budget-action/blob/main/examples/composite-action/action.yml) to run `build-fixture.sh` as a step.
