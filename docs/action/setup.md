@@ -42,10 +42,13 @@ Build the contracts, deploy them to testnet and write the fixture against those 
 1. Copy [`build-fixture.sh`](https://github.com/BudgetGate/soroban-budget-action/blob/main/examples/build-fixture.sh) to `budget/build-fixture.sh` and make it executable. Set:
    - `CONTRACTS`: one line per contract: a name for it, the wasm `stellar contract build` writes, then its constructor arguments if it has a constructor, for example `"token target/wasm32v1-none/release/token.wasm --admin {ADDRESS} --decimal 7"`. Contracts are deployed in this order;
    - `CALLS`: one line per call to measure: the name it is reported under, the contract's name from `CONTRACTS`, the function, then its arguments as for `stellar contract invoke`, for example `"transfer token transfer --from {ADDRESS} --to {ADDRESS} --amount 10"`. The baseline is matched by the reported name, so each must be unique (the script stops otherwise), and renaming one shows it as removed and added.
+   - `SETUP_CALLS`, to put state in place before measuring (deposits, mints, ...): one line per call, with the contract name, the function and its arguments, for example `"vault deposit --from {ADDRESS} --amount 10"`.
 
    - `ACCOUNTS`, if a call needs authorization from an account other than the transaction's source: one name per line, for example `"alice"`. Each gets a throwaway key funded by friendbot.
 
    In all three lists `{ADDRESS}` becomes the run's funded address and `{<name>}` the address of an account in `ACCOUNTS` or the ID of a contract listed above, so a contract that calls another can take its ID in its constructor (`"pool target/wasm32v1-none/release/pool.wasm --token {token}"`) or in a call. Each line is split into words the way a shell would, without running anything, so quote an argument that contains spaces, such as text or JSON for a vector, map or struct: `"set_memo token set_memo --memo 'paid in full'"`, `"total pool total --values '[1, 2, 3]'"`. An unmatched quote stops the script.
+
+   The lists can also be defined in a separate file pointed to by `CONFIG_FILE`, which is sourced as shell code, so only point it at a file you trust. Set `NETWORK` (and optionally `RPC_URL`) to measure against another network instead of testnet.
 2. Pin Rust in `rust-toolchain.toml`, so the baseline and every pull request compile the same wasm. A different Rust version compiles slightly different wasm and moves the measured cost (in the test repository, 449,013 instead of 449,005 CPU instructions for the same code):
 
    ```toml
@@ -81,6 +84,8 @@ The script creates a throwaway key and funds it with friendbot, so no secrets ar
 
 The cache keeps downloaded crates and compiled dependencies between runs, keyed on the toolchain and `Cargo.lock`. A fresh checkout makes your contracts' sources newer than the cache, so cargo rebuilds them every run, and the wasm is byte-identical to an uncached build. In the test repository, with three contracts, the cache cut the build from about 43 to 10 seconds; the whole step (CLI install, build, three deploys) took 54–65 seconds, most of it testnet deploys.
 
+To measure against a local network instead of testnet, use [`examples/local-network.yml`](https://github.com/BudgetGate/soroban-budget-action/blob/main/examples/local-network.yml), which starts `stellar/quickstart`, installs the CLI, registers the `local` network and runs the script with `NETWORK=local`.
+
 The script runs on Linux (x64 and arm64), macOS (Intel and Apple silicon, whose bash is 3.2) and Windows x64; in the test repository's `Platforms` workflow each of these ran it and measured the result with its own core binary, and all reported the same costs. On Windows, give the step `shell: bash` (Git Bash; the default shell there is PowerShell). Windows arm64 runners can run Budget Gate on a fixture but not this script, because the stellar CLI has no build for them.
 
 A call into another contract costs slightly more or less depending on which of the two contract IDs sorts first. In the test repository the relay contract (which calls the counter) measured 558,474 CPU instructions whenever the counter's ID sorted after the relay's and 559,224 whenever it sorted before, across 13 fresh deployments of the same wasm; calls that stay in one contract never varied. Since the throwaway key gives new IDs every run, that order would be random, so the script deploys each contract with a salt that keeps the IDs in `CONTRACTS` order. With it, six fresh deployments all measured 559,224. Keep the order of `CONTRACTS` fixed: reordering it can move cross-contract costs by a few hundred instructions.
@@ -94,6 +99,10 @@ To track cost over time, use [`examples/scheduled.yml`](https://github.com/Budge
 ## Starter template
 
 For a new contract project, copy [`examples/starter/`](https://github.com/BudgetGate/soroban-budget-action/tree/main/examples/starter) (its `contracts/`, `budget/build-fixture.sh`, `rust-toolchain.toml` and `.github/workflows/budget.yml`). The README cost line ("about a minute", "one runner minute") comes from a [real run of the test repository](https://github.com/BudgetGate/budgetgate-action-test/actions/runs/40932371005). The starter includes a small `hello` contract in `contracts/hello/`.
+
+## Reusable workflow and composite action
+
+A reusable workflow is provided at [`.github/workflows/reusable.yml`](https://github.com/BudgetGate/soroban-budget-action/blob/main/.github/workflows/reusable.yml); call it from another workflow to build, deploy and measure. A composite action is provided at [`examples/composite-action/action.yml`](https://github.com/BudgetGate/soroban-budget-action/blob/main/examples/composite-action/action.yml) to run `build-fixture.sh` as a step.
 
 ## Committing the baseline instead
 
