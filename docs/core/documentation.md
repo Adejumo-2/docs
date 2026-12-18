@@ -59,6 +59,27 @@ stellar contract extend --id <contract> --ledgers-to-extend 1500000 --source <ke
 stellar contract extend --wasm-hash <hash> --ledgers-to-extend 1500000 --source <key> --network testnet
 ```
 
+## Simulation hints
+
+After v0.2.8 ([core #235](https://github.com/BudgetGate/soroban-budget-core/pull/235)), a simulation that fails for a reason core recognises gets one `Hint:` line after the error. From testnet (protocol 30, 2026-12-18), a call to a contract ID that is not deployed:
+
+```
+Failed to measure resources for missing_contract: simulation failed: HostError: Error(Storage, MissingValue)
+Hint: the contract was not found on this network. Check the contract ID and that --rpc-url points to the network it is deployed on; after a testnet reset, deploy it again.
+```
+
+Hints cover an account that does not exist, a contract that is not on the network, a value of the wrong type, a missing authorization and a contract panic. The network's own text is always kept, and any other failure is printed without a guess. The network reports a panic and an argument the contract cannot decode in the same way, so that hint names both. The exit code is still `2`.
+
+## Limiting the whole run
+
+After v0.2.8 ([core #235](https://github.com/BudgetGate/soroban-budget-core/pull/235)), `--max-duration` takes a duration such as `5m` and covers every network call of the run. Without it, or at `0`, there is no limit. When time runs out, core exits `2`, says how many calls were measured and which one was in progress, and writes no snapshot:
+
+```
+The run took longer than --max-duration 4s and was stopped: 1 of 3 calls were measured, measuring "ok_both" was in progress; no transaction was submitted. No snapshot was written.
+```
+
+If time runs out while `--execute` is submitting calls, the transactions already submitted may still be applied. Core says so and lists their hashes.
+
 ## Executing the calls
 
 Since v0.2.6 ([core #98](https://github.com/BudgetGate/soroban-budget-core/pull/98)). A simulation can succeed for a call that then fails on the network: the footprint and resources are fixed when the transaction is simulated, and the ledger can change before it is applied. With `--execute`, core first measures every fixture call exactly as without the flag, then submits each call in fixture order:
@@ -67,7 +88,7 @@ Since v0.2.6 ([core #98](https://github.com/BudgetGate/soroban-budget-core/pull/
 2. It attaches that simulation's resources, fee and authorization, signs with the key in the `BUDGET_GATE_SECRET_KEY` environment variable, and submits with `sendTransaction`.
 3. It polls `getTransaction` for up to 90 seconds.
 
-The key must be the source account of the fixture's transactions; it is read from the environment only, never from a flag. A call that needs a signature from another account is reported as `➖ NOT RUN`. A call the network applies and fails is `❌ FAILED` with its result code and the host's error message, and the run exits `1`. A call that cannot be tried at all exits `2`.
+The key must be the source account of the fixture's transactions; it is read from the environment only, never from a flag. A call that needs a signature from another account is reported as `➖ NOT RUN`, unless core has that account's key (after v0.2.8, see [Signing for other accounts](#signing-for-other-accounts)). A call the network applies and fails is `❌ FAILED` with its result code and the host's error message, and the run exits `1`. A call that cannot be tried at all exits `2`.
 
 Executing changes ledger state and spends the account's fees, so use it only on contracts deployed for the run, with a throwaway testnet key. Core refuses to run it on the public network.
 
@@ -78,6 +99,24 @@ On OpenZeppelin `stellar-contracts` before its PR #994 (testnet, protocol 30, 20
 ```
 
 That is the bug #994 fixes (issue #991: the storage key of a vote checkpoint depends on the ledger the call lands in). With #994 applied, every call ran. Simulation alone cannot show this: both versions simulate without error.
+
+### Signing for other accounts
+
+After v0.2.8 ([core #235](https://github.com/BudgetGate/soroban-budget-core/pull/235)), put the secret keys of other accounts that must approve a call in the `BUDGET_GATE_AUTH_KEYS` environment variable, separated by commas or whitespace. There is no flag for it, and core never prints a key. Each key signs the authorization entries of its own address, and core simulates the call again with the signatures before submitting it, so the resources include checking them. When a key is missing, the call is `➖ NOT RUN` with every address that still needs one.
+
+Contract addresses, delegated signatures and accounts that need more than one signature are not supported. As with the source key, use throwaway testnet keys only.
+
+### Executed cost
+
+After v0.2.8 ([core #235](https://github.com/BudgetGate/soroban-budget-core/pull/235)), the execution table shows what each call really used, from the `core_metrics` events of its transaction (`cpu_insn` and `mem_byte`). From a run with `--execute` on a throwaway testnet contract (protocol 30, 2026-12-18); a second account approved the last two calls:
+
+| Function | Simulated CPU | Executed CPU | vs Simulated CPU | Memory (bytes) |
+|---|---|---|---|---|
+| ok_typed | 275352 | 275976 | +624 (+0.23%) | 1133236 |
+| ok_both | 1177257 | 1155545 | -21712 (-1.84%) | 1151106 |
+| ok_bobpays | 996584 | 967500 | -29084 (-2.92%) | 52123 |
+
+The simulated figure is the one in the report above the table. These columns never change the comparison, the snapshot or the exit code.
 
 ## Comparison
 
@@ -111,6 +150,6 @@ Going above `--cap-warning-pct` (default 80%) of a cap shows a warning. It fails
 ## Known limitations
 
 - Measuring a changed contract has been verified on testnet only. On mainnet, a read-only call measured the same on three public RPC providers (91,406 CPU instructions, caps read at protocol 29, `network: mainnet`); see core's README. Any Soroban RPC that serves `simulateTransaction`, `getLedgerEntries` and `getNetwork` works, and each fixture entry's source account must exist on that network.
-- Memory is not measured: simulation responses do not report it, so snapshots record `memory_bytes` as `null` and it is never compared. Executed transactions do report it, in their `core_metrics` events, and it repeated exactly: the counter's v1 used 1,134,567 bytes in four runs and v2 1,150,869 in three (testnet, protocol 30, 2026-11-06). Reading it means submitting each call; [`--execute`](#executing-the-calls) submits them but does not read executed costs yet.
+- Memory is not measured: simulation responses do not report it, so snapshots record `memory_bytes` as `null` and it is never compared. Executed transactions do report it, in their `core_metrics` events, and it repeated exactly: the counter's v1 used 1,134,567 bytes in four runs and v2 1,150,869 in three (testnet, protocol 30, 2026-11-06). Reading it means submitting each call; [`--execute`](#executing-the-calls) submits them and, after v0.2.8, shows the [executed cost](#executed-cost), but does not record or compare it.
 - A contract's cost depends on its stored state, and a fixture measures whatever state the contract is in. On a fresh counter, `bump` simulated at 291,573 instructions before any real call and 301,254 once a real call had stored its count (testnet, protocol 30, 2026-11-06); bytes and entries did not change. Deploy the contract fresh in each run, as the Action's example workflow does, so both sides of a comparison start from the same state.
-- The CPU figure is the simulation's usage, slightly above what an executed call uses (0.45%–1.14% in the three checks under [CPU instructions](#cpu-instructions) at protocol 29; 1.65% and 3.37% for the counter's v1 and v2 at protocol 30, with its count already stored; 2.0% for a call authorized by a second account, see [Workflow Setup](/action/setup)). Comparisons are unaffected because both sides are simulated.
+- The CPU figure is the simulation's usage, slightly above what an executed call uses (0.45%–1.14% in the three checks under [CPU instructions](#cpu-instructions) at protocol 29; 1.65% and 3.37% for the counter's v1 and v2 at protocol 30, with its count already stored; 2.0% for a call authorized by a second account, see [Workflow Setup](/action/setup)). It is not always above: one small call used 0.23% more when executed (see [Executed cost](#executed-cost)). Comparisons are unaffected because both sides are simulated.
