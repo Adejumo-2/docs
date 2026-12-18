@@ -29,7 +29,7 @@ Behaviour marked **(since v0.2.3)** is in the Action's [v0.2.3](https://github.c
 | `save-on` | No | `push` | Comma-separated events that may save a baseline: `push`, `schedule`, `workflow_dispatch`. By default only pushes save; set this to save on scheduled or manual runs too. |
 | `baseline-branches` | No | the default branch | Comma-separated branch names or glob patterns that save and use baselines. Other branches neither save nor restore a baseline. |
 | `baseline-release` | No | — | Release tag, or `latest`, whose snapshot asset is used as the baseline on pull requests. |
-| `override-label` | No | — | Label that accepts a regression on a pull request (for example `budget-approved`). A pull request carrying it passes even with a regression; the comment and job summary still show the regression and name who added the label and when. Only someone with write permission or above should add it. The `labeled` event re-runs the check. |
+| `override-label` | No | — | Label that accepts a regression on a pull request (for example `budget-approved`). A pull request carrying it passes even with a regression; the comment and job summary still show the regression and name who added the label and when. It counts only when the latest event adding it was made by someone with write permission or above; if that event cannot be found or checked, the regression still fails the check. The `labeled` event re-runs the check. |
 | `binary-version` | No | — | Core release to download, for example `0.2.8` (the latest release; `0.2.2` was the first with macOS, Windows and Linux arm64 binaries; avoid `0.2.0`, built with a Go version that has known vulnerabilities). Linux, macOS and Windows runners on x64 or arm64; other runners fail with a message to use `binary-path`. The download is checked against the release's `SHA256SUMS`. |
 
 ## Outputs
@@ -69,7 +69,7 @@ Run on 2026-12-02 with `@v0.2.3` and core `0.2.6` on a fork of OpenZeppelin `ste
 
 ## Accepting a regression
 
-Set `override-label` (for example `budget-approved`) to let a pull request pass even when core reports a regression. The pull request must carry the label; the comment and job summary still show the regression and name who added the label and when. Only someone with write permission or above should add it (the Action checks the labeler's permission level). Adding the label triggers the `labeled` event, which re-runs the check.
+Set `override-label` (for example `budget-approved`) to let a pull request pass even when core reports a regression. The pull request must carry the label; the comment and job summary still show the regression and name who added the label and when. The Action accepts it only when the latest event adding the label was made by someone with write permission or above; when that event cannot be found or the permission cannot be read, the regression still fails the check. Adding the label triggers the `labeled` event, which re-runs the check.
 
 ## Snapshot history
 
