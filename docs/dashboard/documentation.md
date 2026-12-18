@@ -34,6 +34,7 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
 
 ## What the page shows
 
+- **Data details** (after dashboard #226): a folded panel above the telemetry guide says what was loaded: the source, the number of snapshots, the period (earliest and latest measurement time), the networks and schema versions (with how many snapshots each, when there is more than one), and the number of functions in the history and in the latest snapshot. It points out oddities: snapshots out of order, the same commit more than once, missing or unreadable measurement times, missing commits (empty, or `dynamic` from old core) and function names repeated in a snapshot. Its summary line counts them. In the source, every query value, the fragment, any user name or password, and anything shaped like a GitHub or GitLab token are shown as `[hidden]`. **Copy for a bug report** copies the details as plain text; if the browser blocks copying, the text is shown to copy by hand.
 - **Latest commit:** `commit_sha` of the last snapshot.
 - **Regression state:** "Regression Detected" if any function's `cpu_instructions` in the last snapshot is more than 10% above the snapshot before it. Only CPU is checked, and the 10% is fixed.
 - **Tracked functions:** the number of distinct function names across all snapshots.
