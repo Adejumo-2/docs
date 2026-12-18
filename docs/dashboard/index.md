@@ -35,6 +35,12 @@ The [GitHub Action](/action/documentation#snapshot-history) writes this file whe
 `history-branch` is in the Action since `v0.2.0`. Private repositories cannot be read: the dashboard has no token.
 :::
 
+## Recent sources
+
+After a data source loads successfully, the dashboard keeps up to the last 5 addresses in this browser's `localStorage` (newest first) and offers them in a list when the `DATASOURCE_URL` box has focus. The list works with the keyboard: Arrow Up/Down moves through the sources, Enter chooses one, and Escape closes the list.
+
+Each source can be removed, and all can be cleared. Addresses containing a user name, password or token-like query are not stored. Failed loads and the built-in sample data are not stored. If browser storage is blocked, the page still works and keeps the list only for the current visit.
+
 ## Local development
 
 ```bash
