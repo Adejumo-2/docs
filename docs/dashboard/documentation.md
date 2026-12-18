@@ -34,6 +34,7 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
 
 ## What the page shows
 
+- **Times** (after dashboard #222): the switch above the page chooses **Local** (your own time zone, named on the button) or **UTC**, and **Readable** (in your browser's language) or **Sortable** (year first, such as `2026-12-03 13:00:00 UTC`, for copying and sorting). Every time on the page follows it: the latest commit's generation time, the History table, the single-snapshot note, the GitHub fetch time and the rate limit's retry time. Each time names its zone (`UTC`, a zone abbreviation, or an offset such as `+01:00`), and a time within the last or next week also says how long ago or until, kept current while the page is open. A missing or invalid time reads "not recorded". The choice is kept in this browser; the default is your own zone, readable.
 - **Latest commit:** `commit_sha` of the last snapshot.
 - **Regression state:** "Regression Detected" if any function's `cpu_instructions` in the last snapshot is more than 10% above the snapshot before it. Only CPU is checked, and the 10% is fixed.
 - **Tracked functions:** the number of distinct function names across all snapshots.
