@@ -26,7 +26,7 @@ React 19, Vite, TypeScript, Tailwind CSS, Recharts for charts, `@octokit/rest` f
 
 Every history, including the built-in sample, is checked before anything is drawn. It must be an object with a `snapshots` array, and each snapshot must be an object with a `schema_version` of `1.0` or `2.0` (the versions core reads) and a `functions` array. Otherwise the page shows an error naming the snapshot and its commit, for example `Snapshot 2 (commit v2count) has schema_version "3.0", which this dashboard does not support. Supported versions: 1.0, 2.0.` The dashboard does not try to read a version it does not know.
 
-A 403 or 429 response is shown as **RATE_LIMITED** instead of an error when GitHub's rate-limit rules apply: `x-ratelimit-remaining` is `0`, `retry-after` is set, the status is 429, or the message names a rate limit. The page shows when to try again, taken from `x-ratelimit-reset` or `retry-after`, if the response gave one. Any other 403 is shown as an error. Requests are not retried automatically.
+A 403 or 429 response is shown as a **Too many requests** screen instead of an error when GitHub's rate-limit rules apply: `x-ratelimit-remaining` is `0`, `retry-after` is set, the status is 429, or the message names a rate limit. The page shows when to try again, taken from `x-ratelimit-reset` or `retry-after`, if the response gave one. Any other 403 is shown as an error. Requests are not retried automatically.
 
 Other errors are shown in place of the charts. A request that fails shows its HTTP status, for example `Failed to fetch history: HTTP 404`, and a URL that returns something other than JSON, such as a web page, says so and asks you to check that it points to a `history.json` file (after dashboard #77; earlier builds showed an empty status or the parser's raw message).
 
@@ -35,8 +35,8 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
 ## What the page shows
 
 - **Latest commit:** `commit_sha` of the last snapshot.
-- **Regression state:** "Regression Detected" if any function's `cpu_instructions` in the last snapshot is more than 10% above the snapshot before it. Only CPU is checked, and the 10% is fixed.
-- **Tracked functions:** the number of distinct function names across all snapshots.
+- **Regression status:** "Regression Detected" if any function's `cpu_instructions` in the last snapshot is more than 10% above the snapshot before it. Only CPU is checked, and the 10% is fixed.
+- **Functions measured:** the number of distinct function names across all snapshots.
 - **Trend alerts:** a panel above the charts for slow growth that the single-commit regression state misses. It checks each function in the latest snapshot, using the snapshots that contain it (its measurements):
   - **Cap projection:** a least-squares line through `pct_of_network_cap` over the last 5 measurements. The function is flagged when the line reaches 80% within 10 commits, counted from the latest share, or when the share is already 80% or more. All 5 measurements need a cap figure; snapshots made before core read network caps have `0` and do not count, and the panel says when no function has enough. `pct_of_network_cap` is the highest share of any single metric's cap, so the alert cannot say which metric is closing in.
   - **Creep:** a metric (CPU, read or write bytes, all or read-write entries) that rose in each of the last 3 measurements and by 10% or more in total, from a starting value above 0.
