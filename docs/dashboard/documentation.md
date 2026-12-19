@@ -60,6 +60,20 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
 
   A change is the percent difference from the last snapshot that contained the function. There is none for the first measurement, from a previous value of 0, or when either value is unknown. Unknown values say "not reported"; a `pct_of_network_cap` of 0 (snapshots made before core read network caps) and an empty `commit_sha` say "not recorded". The sign of a change shows its direction; colour only repeats it.
 
+## Keyboard shortcuts
+
+After dashboard #236, these keys work anywhere on the page:
+
+| Key | Action |
+| --- | --- |
+| `u` | Go to the data source URL field |
+| `/` | Search functions |
+| `j` / `k` | Next / previous function, in the order of the Functions table |
+| `a` | Back to all functions |
+| `?` | Show the shortcuts |
+
+They do nothing while you type in a field, or with Ctrl, Alt or Cmd held, so they leave browser shortcuts alone; screen readers in browse mode handle letter keys themselves. The help window (`?` or the **Shortcuts** button in the header) lists them and has a **Use keyboard shortcuts** switch to turn them off, which this browser remembers; the button still opens the window when they are off. The window keeps focus inside it while open, and Escape closes it and returns focus to where it was.
+
 ## Known limitations
 
 - **Size:** checked at the Action's limit of 200 snapshots, each with 30 functions (a 1.1 MB `history.json`), in headless Chrome on 2026-10-30: the functions table appeared 0.25 s after applying the URL, the charts about 0.85 s later, and a function's 200-row history 0.2 s after selecting it, with no errors. At that size the chart points merge into a thick line, and the x-axis labels every ninth commit.
