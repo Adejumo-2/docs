@@ -60,6 +60,10 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
 
   A change is the percent difference from the last snapshot that contained the function. There is none for the first measurement, from a previous value of 0, or when either value is unknown. Unknown values say "not reported"; a `pct_of_network_cap` of 0 (snapshots made before core read network caps) and an empty `commit_sha` say "not recorded". The sign of a change shows its direction; colour only repeats it.
 
+## Printing
+
+After dashboard #235, printing the page (or saving it as PDF) gives dark text on white, without the background, the scan-line effect or the controls: the source field, the function picker, the history range strip and the view switches are left out. The first page starts with a **Budget Gate cost report** block that gives the source (or says the numbers are sample data), the latest snapshot's network, the latest commit and the time of printing; a value the snapshot lacks says "not recorded". Charts and table rows are not cut between pages, table headers repeat, and chart lines print black with their dash patterns, so series can be told apart without colour. The **By function** stacked bars keep their colours and textures.
+
 ## Known limitations
 
 - **Size:** checked at the Action's limit of 200 snapshots, each with 30 functions (a 1.1 MB `history.json`), in headless Chrome on 2026-10-30: the functions table appeared 0.25 s after applying the URL, the charts about 0.85 s later, and a function's 200-row history 0.2 s after selecting it, with no errors. At that size the chart points merge into a thick line, and the x-axis labels every ninth commit.
