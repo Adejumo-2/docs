@@ -40,6 +40,7 @@ export default {
           text: 'Dashboard',
           items: [
             { text: 'Introduction', link: '/dashboard/' },
+            { text: 'Reading the Charts', link: '/dashboard/reading-charts' },
             { text: 'Deployment', link: '/dashboard/deployment' },
             { text: 'In-Depth Documentation', link: '/dashboard/documentation' }
           ]
