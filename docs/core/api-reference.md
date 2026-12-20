@@ -21,6 +21,9 @@
 | `--cap-warning-pct` | float | `80` | Show `⚠️ CAP WARNING` when a metric is above this percentage of the network's per-transaction cap. `0` turns it off. |
 | `--fail-on-cap-warning` | bool | off | Exit `1` when any metric has a cap warning. Needs `--cap-warning-pct` above `0`. |
 | `--execute` | bool | off | Since v0.2.6. After measuring, submits each fixture call signed with the key in `BUDGET_GATE_SECRET_KEY` and exits `1` if one fails on the network. Needs `--fixture`. Changes ledger state; refused on the public network. See [Executing the calls](./documentation#executing-the-calls). |
+| `--keep-going` | bool | off | After v0.2.8. Measures the remaining calls after one that cannot be measured, and lists every failure. Still exits `2`, and writes no `--output-json`. Needs `--fixture`. See [Measuring past a failure](./documentation#measuring-past-a-failure). |
+| `--show-results` | bool | off | After v0.2.8. Adds a section with the value each call returned. Display only. Needs `--fixture`. See [Return values](./documentation#return-values). |
+| `--show-state-changes` | bool | off | After v0.2.8. Adds a section with the ledger entries each call creates, updates and deletes, with their sizes. Needs `--fixture`. See [State changes](./documentation#state-changes). |
 
 One of `--fixture` or `--new` is required. Negative threshold values are rejected with exit code `2`, and so are `NaN` and infinite ones since v0.2.6 (v0.2.5 and earlier accept `NaN`, which silently turns the check off). A metric regresses if it breaks either its percentage limit or its absolute limit.
 
@@ -32,7 +35,7 @@ One of `--fixture` or `--new` is required. Negative threshold values are rejecte
 | `1` | At least one metric regressed, a cap warning with `--fail-on-cap-warning`, or (with `--execute`, since v0.2.6) a call failed on the network. |
 | `2` | The run could not compare: missing or undefined flags, an unreadable or invalid file, an unsupported `schema_version`, a fixture or `--new` snapshot that repeats a function name, a call whose simulation would restore [archived state](./documentation#archived-contract-state) (since v0.2.4), an RPC failure (since v0.2.6, also an RPC response over 16 MiB), a `NaN` or infinite threshold (since v0.2.6), a `--output-json` file that could not be written, or, with `--execute` (since v0.2.6), a missing or invalid key, a fixture transaction from another account, the public network, or a call that could not be submitted or was not applied within 90 seconds. After v0.2.8, also a run that passed `--max-duration`, or an invalid key in `BUDGET_GATE_AUTH_KEYS` with `--execute`. |
 
-stdout carries only the Markdown report, so it can be redirected or posted as-is. Usage, progress and error messages go to stderr; on an error, stdout is empty, except when only writing `--output-json` failed: the report is printed first, then the run exits `2`.
+stdout carries only the Markdown report, so it can be redirected or posted as-is. Usage, progress and error messages go to stderr; on an error, stdout is empty, except when only writing `--output-json` failed: the report is printed first, then the run exits `2`. After v0.2.8, a `--keep-going` run with failed calls also prints the report for the calls that worked before it exits `2`, unless it stopped early.
 
 ## Fixture format
 
@@ -128,6 +131,7 @@ Metrics compared: `CPUInstructions`, `ReadBytes`, `WriteBytes`, `ReadEntries`, `
 | `➖ NOT REPORTED` | Missing from the baseline or the new snapshot (for example, a baseline written before entry counts existed). |
 | `🆕 NEW` | The function is not in the baseline. The row shows its value and `% of Cap`; `Baseline`, `Delta` and `% Change` are `n/a`. Can carry `& ⚠️ CAP WARNING`. Never fails the run. |
 | `🗑️ REMOVED` | The function is in the baseline but not in the new snapshot. One row with `—` as the metric. Never fails the run. |
+| `❗ NOT MEASURED` | After v0.2.8, with `--keep-going`. The call could not be measured; its error is on stderr. One row with `—` as the metric. The run exits `2`. |
 
 A renamed function shows up as one `🆕 NEW` function and one `🗑️ REMOVED` function.
 
@@ -137,7 +141,7 @@ With `--execute` (since v0.2.6), a second table follows the report, one row per 
 |---|---|
 | `✅ RAN` | The call was applied on the network. Shows the first 12 characters of the transaction hash. |
 | `❌ FAILED` | The call simulated, but failed when applied. Shows the result code and the host's error message (for example `Trapped: Storage(ExceededLimit) trying to access contract data key outside of the footprint …`) and the transaction hash. Fails the run. |
-| `➖ NOT RUN` | The call needs a signature from an account other than the source, which core does not hold. Never fails the run. After v0.2.8, core can sign for other accounts with the keys in `BUDGET_GATE_AUTH_KEYS`, and the row names every address that still has no key. |
+| `➖ NOT RUN` | The call needs a signature from an account other than the source, which core does not hold. Never fails the run by itself. After v0.2.8, every call also shows this when `--keep-going` could not measure all of them; that run exits `2`. After v0.2.8, core can sign for other accounts with the keys in `BUDGET_GATE_AUTH_KEYS`, and the row names every address that still has no key. |
 
 After v0.2.8, the table has three more columns. They are for information only: the comparison, the snapshot and the exit code use simulated values.
 

@@ -59,6 +59,61 @@ stellar contract extend --id <contract> --ledgers-to-extend 1500000 --source <ke
 stellar contract extend --wasm-hash <hash> --ledgers-to-extend 1500000 --source <key> --network testnet
 ```
 
+## Failed simulations
+
+After v0.2.8 ([core #234](https://github.com/BudgetGate/soroban-budget-core/pull/234)), when a simulation fails, core prints the response's diagnostic events on stderr after the error, in order. They often say which contract failed and with what values. From testnet (protocol 30, 2026-12-18), a transfer of more than the account holds:
+
+```
+Failed to measure resources for transfer_too_much: simulation failed: HostError: Error(Contract, #10)
+Diagnostic events of the failed simulation, in order:
+  1. fn_call, CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC, transfer: [GAUCRY35HXVR46RCJVZ6TEDTWAKIAYEXBC25POJ4MPEPEBELU2RDCQJJ, CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC, 1000000000000000]
+  2. [CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC] error, Error(Contract, #10): ["resulting balance is not within the allowed range", 10000000, -999900000000000, 9223372036854775807]
+```
+
+At most the last 20 events are shown, each cut at 300 characters, and core says when something was cut. Events it cannot decode are skipped with a note. The exit code is still `2`.
+
+### Measuring past a failure
+
+By default a run stops at the first call that cannot be measured. With `--keep-going` (after v0.2.8), core measures the rest:
+
+- The report shows the calls that worked and marks each failed one `❗ NOT MEASURED`, never `🗑️ REMOVED`.
+- stderr ends with a list of every failed call and its error, and the run exits `2`.
+- `--output-json` is not written, since a partial snapshot must not become a baseline.
+- With `--execute`, nothing is submitted when a call could not be measured.
+
+If a request gets no usable answer, core sends the RPC a `getNetwork` request. When that fails too, every later call would fail the same way, so the run stops early without a report and says how many calls were not tried.
+
+## Return values and state changes
+
+Two optional sections follow the report of a fixture run (after v0.2.8). They change neither the snapshot nor the exit code. The examples are from core's `testdata/fixture.json` on testnet (protocol 30, 2026-12-18), run with `--show-results --show-state-changes`.
+
+### Return values
+
+A call can simulate successfully and still return an error value early, and its low cost then looks like an improvement. `--show-results` shows what each call returned:
+
+```
+| Function | Returned |
+|----------|----------|
+| balance_check | 100000000000 |
+| transfer_to_contract | void |
+```
+
+An error value is marked `⚠️ ERROR RETURNED`, or `⚠️ CONTAINS AN ERROR` when it is inside a vector or map. Values are escaped and cut at 200 characters. A value that cannot be decoded says so and does not stop the run. Core does not check values against an expectation.
+
+### State changes
+
+`--show-state-changes` lists the ledger entries each call creates, updates and deletes, with each entry's size in bytes before and after. It shows whether a rise in write bytes is a new record or an old one that grew:
+
+```
+| Function | Change | Entry | Before | After |
+|----------|--------|-------|--------|-------|
+| balance_check | none | — | — | — |
+| transfer_to_contract | updated | account GAUCRY35HXVR46RCJVZ6TEDTWAKIAYEXBC25POJ4MPEPEBELU2RDCQJJ | 144 | 144 |
+| transfer_to_contract | updated | persistent data \[Balance, CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\] of CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC | 224 | 224 |
+```
+
+The list comes from `stateChanges` in the simulation response, and shows at most 50 entries per call. When a call declares written entries but the server sends no state changes, the row says `not reported`, with a note that the server may not support them.
+
 ## Simulation hints
 
 After v0.2.8 ([core #235](https://github.com/BudgetGate/soroban-budget-core/pull/235)), a simulation that fails for a reason core recognises gets one `Hint:` line after the error. From testnet (protocol 30, 2026-12-18), a call to a contract ID that is not deployed:
