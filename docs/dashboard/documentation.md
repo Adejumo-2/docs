@@ -43,6 +43,10 @@ A `github://` history is reused for as long as GitHub's `Cache-Control: max-age`
   - **Creep:** a metric (CPU, read or write bytes, all or read-write entries) that rose in each of the last 3 measurements and by 10% or more in total, from a starting value above 0.
 
   80% and 10% are the defaults of core's `--cap-warning-pct` and `--max-delta-pct`; the dashboard does not read your own flags. Each alert shows the numbers it is based on and opens the function's history table.
+
+  **Muting** (after dashboard #217): an alert that has been looked at and accepted can be muted with **Mute: until it changes** or **for good**. The value an alert is judged by is the latest share of the cap for a cap projection, or the latest value of the metric for creep. *Until it changes* hides the alert while that value stays exactly the same; *for good* hides it while the value does not get worse. Either way a higher value brings the alert back, and the mute is then forgotten. The panel counts muted alerts, and **Show muted** lists them with **Restore**.
+
+  Mutes are kept only in this browser's local storage, separately for each data source, so another browser, another data source or cleared site data shows every alert again. A data source whose address holds credentials or a token-like query is never stored; its mutes last until the page is reloaded, and the panel says so.
 - **Charts:** one per unit, per snapshot, for all functions summed or for one selected function:
   - CPU instructions (`cpu_instructions`)
   - Ledger bytes: read bytes (`read_bytes`) and write bytes (`write_bytes`)
