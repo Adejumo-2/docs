@@ -10,7 +10,7 @@ Until you enter a data source URL, the dashboard shows built-in sample snapshots
 
 ## Data source
 
-Enter a URL in the `DATASOURCE_URL` box. Two URL schemes are accepted:
+Enter a URL in the **Data source URL** box. Two URL schemes are accepted:
 
 - `https://...`: any URL that returns the JSON.
 - `github://owner/repo/branch/path/to/history.json`: a file read from a public GitHub repository through the GitHub REST API, without authentication. Unauthenticated requests are limited to 60 per hour per IP address.
@@ -39,7 +39,7 @@ New to the charts? [Reading the charts](/dashboard/reading-charts) explains the 
 
 ## Recent sources
 
-After a data source loads successfully, the dashboard keeps up to the last 5 addresses in this browser's `localStorage` (newest first) and offers them in a list when the `DATASOURCE_URL` box has focus. The list works with the keyboard: Arrow Up/Down moves through the sources, Enter chooses one, and Escape closes the list.
+After a data source loads successfully, the dashboard keeps up to the last 5 addresses in this browser's `localStorage` (newest first) and offers them in a list when the **Data source URL** box has focus. The list works with the keyboard: Arrow Up/Down moves through the sources, Enter chooses one, and Escape closes the list.
 
 Each source can be removed, and all can be cleared. Addresses containing a user name, password or token-like query are not stored. Failed loads and the built-in sample data are not stored. If browser storage is blocked, the page still works and keeps the list only for the current visit.
 
