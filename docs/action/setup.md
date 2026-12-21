@@ -33,7 +33,19 @@ jobs:
 
 `v0.2.4` is the Action's latest [release](https://github.com/BudgetGate/soroban-budget-action/releases/tag/v0.2.4). It updates a bundled dependency, `semver`, that had a moderate vulnerability, and otherwise behaves like v0.2.3. Since v0.2.2 the Action has macOS, Windows and Linux arm64 runners, and a cached baseline that Windows runners can restore. Tags are exact: there is no moving `v0` tag, so change the version yourself to upgrade.
 
-Until the first push to the default branch has run, there is no baseline: the PR comment says so, and every function is shown as `🆕 NEW`.
+Until the first push to the default branch has run, there is no baseline, and every function is shown as `🆕 NEW`. This is expected, and the check passes. The PR comment starts with a welcome note that says so and what creates the baseline: a run of the workflow on a push to the default branch.
+
+The note also adapts to what the Action can find out:
+
+- If the workflow file has no `push` trigger, the note gives the lines to add to its `on:` block (the Action reads the workflow file from the checkout, so this needs no extra permission):
+
+  ```yaml
+  push:
+    branches: [main]
+  ```
+
+- If the workflow already ran successfully on the default branch, the baseline was saved before and has been lost, because GitHub deletes caches unused for 7 days. The note then says "The baseline was lost" and the next push to the default branch saves a new one. Seeing earlier runs needs `actions: read` in the workflow's `permissions:`. Without it, the note stays a welcome and adds that the cached baseline may have expired.
+- A cached baseline that is not a valid snapshot gets its own "No usable baseline" note.
 
 ## Measure each commit's contract code
 
