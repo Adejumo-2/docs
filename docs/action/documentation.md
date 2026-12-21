@@ -49,6 +49,12 @@ Behaviour marked **(since v0.2.3)** is in the Action's [v0.2.3](https://github.c
 
 The comment contains a heading, a "Passing" or "Regression Detected" badge, and core's full stdout, which is the report table. See the [report format](/core/api-reference#report).
 
+### Functions added or removed
+
+**(after v0.2.4)** When a pull request adds or removes functions, the report starts with one line naming them, for example `Functions changed in this pull request: new \`transfer_batch\` (2.5% of the network cap); removed \`legacy_pay\`.`. For each new function it shows `pct_of_network_cap` from the snapshot, because a function with no baseline cannot regress and the check stays green however expensive it is. Up to five names are listed per group, then a count; names are shown as code and cannot mention anyone.
+
+The Action only compares the function names in the two snapshot files. It does not judge the cost, because thresholds belong to core, and the result of the check does not change. The line is left out when the baseline is empty (no baseline found), since every function would be new, and when no function was added or removed. The text follows the `language` input.
+
 There is one Budget Gate comment per pull request and `comment-id`. Its first line is a hidden marker, `<!-- budgetgate-report -->`, or `<!-- budgetgate-report:<comment-id> -->` when an id is set; the heading includes the id so readers can tell the comments apart. Each run looks for a comment containing that marker and updates it, so the PR always shows the latest result instead of a new comment per push. Older duplicate comments from the same identity are removed after the newest is updated; a failure to delete one is a warning. Editing or deleting the marker makes the next run post a fresh comment. **(since v0.2.3)** Only a comment written by the token's own identity counts: the workflow's `github-actions[bot]`, or the user behind a personal token. A comment someone else posts with the marker is left alone. The same marker and heading apply to the in-progress note, the on-change comparison, the previous-runs history lookup and the failed-run comment.
 
 ### Fork pull requests
