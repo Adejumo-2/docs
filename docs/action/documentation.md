@@ -57,6 +57,20 @@ A fork pull request gets a read-only token, so the measuring workflow cannot com
 
 Do not switch the measuring workflow to `pull_request_target` to get a comment: it runs with a write token and secrets, and checking out the fork's code there lets the pull request run arbitrary code with those permissions. The posting workflow never checks out or executes code from the pull request; it only downloads the report artifact. The Action strips all HTML comments and any report heading from the artifact, adds its own marker and heading, and finds the pull request from GitHub's workflow-run data or API (such as the open pull request for the run's head branch). The artifact's `pr-number` is only a cross-check: if it differs from the pull request GitHub resolves, the step fails.
 
+### Dependabot and other bot pull requests
+
+**(after v0.2.4)** GitHub treats a pull request that Dependabot opens like one from a fork, although the branch is in your repository: the run gets a read-only token and no Actions secrets. The Action recognises it (the pull request's author or the actor is `dependabot[bot]`), says so in the log, and if the comment is refused it warns with the missing `pull-requests: write` permission and a note about Dependabot secrets. The report is always in the job summary, and the result of the check does not change.
+
+To allow the comment, follow GitHub's guidance for Dependabot:
+
+- Give the workflow `pull-requests: write` in its `permissions:` block. For a Dependabot run this raises the token.
+- Store any secret the run needs as a **Dependabot secret** (Settings → Secrets and variables → Dependabot). Actions secrets are not available to these runs.
+- Do not switch to `pull_request_target` for this: it has the risks described under fork pull requests above.
+
+Measuring needs no secret. Without `BUDGET_GATE_SECRET_KEY`, the example workflow's build script funds a throwaway key with friendbot, so a Dependabot pull request that updates `soroban-sdk` is measured the same way as any other.
+
+GitHub's special rule is for Dependabot only. A pull request from Renovate or another bot, from a branch of your repository, runs with the workflow's normal permissions and needs nothing extra. If that bot works from a fork, the fork rules above apply.
+
 ### Merge queues
 
 On a `merge_group` event, the baseline for the group's base commit is used. The report goes to the job summary, with no PR comment. No baseline or history is saved from a queue run, even if `save-on` names `merge_group`.
